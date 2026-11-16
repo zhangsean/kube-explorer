@@ -28,3 +28,6 @@ kube-explorer-linux-*
 !**/Dockerfile.dapper
 
 dist/
+
+# source maps (build artifacts, not used without UI source)
+*.map
