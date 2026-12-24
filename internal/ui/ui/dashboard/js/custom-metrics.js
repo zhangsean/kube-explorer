@@ -19,6 +19,11 @@
     let lastNodeFetchTime = 0;
     const CACHE_DURATION = 15000;
     const REFRESH_INTERVAL = 15000;
+    const REQUEST_USAGE_WARNING_LOW = 50;
+    const REQUEST_USAGE_WARNING_HIGH = 150;
+    const LIMIT_USAGE_WARNING = 90;
+    const NODE_USAGE_WARNING = 80;
+    const NODE_ALLOCATION_WARNING = 90;
     const POD_RESTART_EVENT_CACHE_DURATION = 60000;
     const POD_RESTART_LOG_CACHE_DURATION = 300000;
     const POD_RESTART_LOG_TAIL_LINES = 120;
@@ -500,8 +505,7 @@
                 border-radius: 999px !important;
             }
 
-            .metrics-progress-fill.limit-warning,
-            .node-usage-progress .metrics-progress-fill.limit-warning {
+            .metrics-progress-fill.limit-warning {
                 background: var(--metrics-limit-color);
             }
 
@@ -598,23 +602,6 @@
                 opacity: 1 !important;
             }
 
-            .node-req-lim-summary {
-                margin-top: 6px;
-                font-size: 13px;
-                line-height: 1.45;
-                color: #8a93a3;
-                white-space: nowrap;
-            }
-
-            .node-req-lim-summary .node-summary-line {
-                display: block;
-                letter-spacing: 0.1px;
-            }
-
-            .node-req-lim-summary .warning {
-                color: #e53935;
-            }
-
             .node-inline-summary {
                 font-size: 12px;
                 line-height: 14px;
@@ -691,6 +678,11 @@
             .node-usage-progress .metrics-value {
                 min-width: 34px;
                 flex: 0 0 auto;
+            }
+
+            .node-usage-progress .metrics-value.limit-warning {
+                color: var(--metrics-limit-color);
+                font-weight: 700;
             }
 
             .side-menu {
@@ -1942,15 +1934,11 @@
         const headerTexts = getTableHeaderTexts(table);
         if (!headerTexts.length) return false;
         const hasName = hasAnyHeader(headerTexts, ['name', '\u540d\u79f0']);
-        const hasOS = hasAnyHeader(headerTexts, ['os', '鎿嶄綔绯荤粺']);
+        const hasOS = hasAnyHeader(headerTexts, ['os', '\u64cd\u4f5c\u7cfb\u7edf']);
         const hasCPU = hasAnyHeader(headerTexts, ['cpu']);
-        const hasNameZh = hasAnyHeader(headerTexts, ['\u540d\u79f0']);
-        const hasOSZh = hasAnyHeader(headerTexts, ['\u64cd\u4f5c\u7cfb\u7edf']);
-        const hasRAMZh = hasAnyHeader(headerTexts, ['\u5185\u5b58', '\u5185\u5b58ram']);
-        const hasPodsZh = hasAnyHeader(headerTexts, ['pod\u6570', 'pod\u6570\u91cf']);
         const hasRAM = hasAnyHeader(headerTexts, ['ram', 'memory', '\u5185\u5b58']);
-        const hasPods = hasAnyHeader(headerTexts, ['pods', 'pod', 'pods\u6570', 'pod\u6570\u91cf']);
-        if ((hasName || hasNameZh) && (hasOS || hasOSZh) && hasCPU && (hasRAM || hasRAMZh) && (hasPods || hasPodsZh)) return true;
+        const hasPods = hasAnyHeader(headerTexts, ['pods', 'pod', 'pod\u6570', 'pod\u6570\u91cf']);
+        if (hasName && hasOS && hasCPU && hasRAM && hasPods) return true;
         const nodeLinks = table.querySelectorAll('tbody a[href*="/node/"]');
         const podLinks = table.querySelectorAll('tbody a[href*="/pod/"]');
         return nodeLinks.length > 0 && podLinks.length === 0;
@@ -3363,8 +3351,8 @@
             limitPercentage,
             requestPercentage,
             requestUsagePercentage,
-            requestWarning: request > 0 && (requestUsagePercentage < 50 || requestUsagePercentage > 150),
-            limitWarning: limit > 0 && limitPercentage >= 90
+            requestWarning: request > 0 && (requestUsagePercentage < REQUEST_USAGE_WARNING_LOW || requestUsagePercentage > REQUEST_USAGE_WARNING_HIGH),
+            limitWarning: limit > 0 && limitPercentage >= LIMIT_USAGE_WARNING
         };
     }
 
@@ -3374,9 +3362,9 @@
                 usage: (value, unit) => `Usage: ${Math.round(value)}${unit}`,
                 request: (value, unit, percentage) => `Req: ${Math.round(value)}${unit} (${Math.round(percentage)}% used)`,
                 limit: (value, unit, percentage) => `Lim: ${Math.round(value)}${unit} (${Math.round(percentage)}% used)`,
-                requestLow: 'Usage is below 50% of Req',
-                requestHigh: 'Usage is above 150% of Req',
-                limitWarning: 'Usage is above 90% of Lim'
+                requestLow: `Usage is below ${REQUEST_USAGE_WARNING_LOW}% of Req`,
+                requestHigh: `Usage is above ${REQUEST_USAGE_WARNING_HIGH}% of Req`,
+                limitWarning: `Usage is above ${LIMIT_USAGE_WARNING}% of Lim`
             };
         }
 
@@ -3384,9 +3372,9 @@
             usage: (value, unit) => `\u7528\u91cf\uff1a${Math.round(value)}${unit}`,
             request: (value, unit, percentage) => `Req\uff1a${Math.round(value)}${unit}\uff08\u5df2\u7528 ${Math.round(percentage)}%\uff09`,
             limit: (value, unit, percentage) => `Lim\uff1a${Math.round(value)}${unit}\uff08\u5df2\u7528 ${Math.round(percentage)}%\uff09`,
-            requestLow: '\u7528\u91cf\u4f4e\u4e8e Req \u7684 50%',
-            requestHigh: '\u7528\u91cf\u9ad8\u4e8e Req \u7684 150%',
-            limitWarning: '\u7528\u91cf\u9ad8\u4e8e Lim \u7684 90%'
+            requestLow: `\u7528\u91cf\u4f4e\u4e8e Req \u7684 ${REQUEST_USAGE_WARNING_LOW}%`,
+            requestHigh: `\u7528\u91cf\u9ad8\u4e8e Req \u7684 ${REQUEST_USAGE_WARNING_HIGH}%`,
+            limitWarning: `\u7528\u91cf\u9ad8\u4e8e Lim \u7684 ${LIMIT_USAGE_WARNING}%`
         };
     }
 
@@ -3459,8 +3447,8 @@
         const details = [texts.usage(usage, unit)];
         if (request > 0) details.push(texts.request(request, unit, state.requestUsagePercentage));
         if (limit > 0) details.push(texts.limit(limit, unit, state.limitPercentage));
-        if (request > 0 && state.requestUsagePercentage < 50) details.push(texts.requestLow);
-        if (request > 0 && state.requestUsagePercentage > 150) details.push(texts.requestHigh);
+        if (request > 0 && state.requestUsagePercentage < REQUEST_USAGE_WARNING_LOW) details.push(texts.requestLow);
+        if (request > 0 && state.requestUsagePercentage > REQUEST_USAGE_WARNING_HIGH) details.push(texts.requestHigh);
         if (state.limitWarning) details.push(texts.limitWarning);
         container.title = details.join('\n');
         if (bar) {
@@ -4171,50 +4159,6 @@
         return '';
     }
 
-    function ensureNodeSummary(container) {
-        let summary = container.querySelector('.node-req-lim-summary');
-        if (summary) {
-            return summary;
-        }
-
-        summary = document.createElement('div');
-        summary.className = 'node-req-lim-summary';
-
-        const reqLine = document.createElement('span');
-        reqLine.className = 'node-summary-line node-req-line';
-        const limLine = document.createElement('span');
-        limLine.className = 'node-summary-line node-lim-line';
-
-        summary.appendChild(reqLine);
-        summary.appendChild(limLine);
-        container.appendChild(summary);
-        return summary;
-    }
-
-    function updateNodeCellSummary(cell, request, limit, total, totalLabel) {
-        const summary = ensureNodeSummary(cell);
-        const reqLine = summary.querySelector('.node-req-line');
-        const limLine = summary.querySelector('.node-lim-line');
-        if (!reqLine || !limLine) return;
-
-        const reqPct = total > 0 ? (request / total) * 100 : 0;
-        const limPct = total > 0 ? (limit / total) * 100 : 0;
-
-        reqLine.textContent = `Req ${formatPercent(reqPct)}/${totalLabel}`;
-        limLine.textContent = `Lim ${formatPercent(limPct)}/${totalLabel}`;
-
-        reqLine.classList.toggle('warning', reqPct > 90);
-        limLine.classList.toggle('warning', limPct > 90);
-    }
-
-    function clearNodeCellSummary(cell) {
-        if (!cell) return;
-        const summary = cell.querySelector('.node-req-lim-summary');
-        if (summary && summary.parentNode) {
-            summary.parentNode.removeChild(summary);
-        }
-    }
-
     function ensureNodeUsageProgress(cell) {
         let root = cell.querySelector('.node-usage-progress');
         if (root) return root;
@@ -4245,16 +4189,20 @@
         const percent = Math.max(0, (usage / total) * 100);
         const percentText = formatPercent(percent);
         const width = `${Math.min(percent, 100)}%`;
+        const warning = percent > NODE_USAGE_WARNING;
 
         // Use the same progress-bar structure and sizing as Pod CPU/RAM cells
         // in every locale instead of retaining Dashboard's smaller Node bar.
         const progress = ensureNodeUsageProgress(cell);
         const value = progress.querySelector('.metrics-value');
         const indicator = progress.querySelector('.metrics-progress-fill');
-        if (value && value.textContent !== percentText) value.textContent = percentText;
+        if (value) {
+            if (value.textContent !== percentText) value.textContent = percentText;
+            value.classList.toggle('limit-warning', warning);
+        }
         if (indicator) {
             if (indicator.style.width !== width) indicator.style.width = width;
-            indicator.classList.toggle('limit-warning', percent >= 90);
+            indicator.classList.toggle('limit-warning', warning);
         }
         cell.dataset.nodeUsageSource = 'metrics-api-pod-style';
     }
@@ -4390,10 +4338,10 @@
             podBlock.setAttribute('title', podUsageLabel);
         }
 
-        setWarnClass(cpuReq, cpuReqPct > 90);
-        setWarnClass(cpuLim, cpuLimPct > 90);
-        setWarnClass(memReq, memReqPct > 90);
-        setWarnClass(memLim, memLimPct > 90);
+        setWarnClass(cpuReq, cpuReqPct > NODE_ALLOCATION_WARNING);
+        setWarnClass(cpuLim, cpuLimPct > NODE_ALLOCATION_WARNING);
+        setWarnClass(memReq, memReqPct > NODE_ALLOCATION_WARNING);
+        setWarnClass(memLim, memLimPct > NODE_ALLOCATION_WARNING);
     }
 
     function updateNodeTableWithResources(table, summaryMap) {
