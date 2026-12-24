@@ -12,6 +12,7 @@ It integrates the Rancher steve framework and its dashboard, and is recompiled, 
 
 - 恢复节点列表 CPU/RAM 使用率超过 80% 时的红色告警，进度条与百分比数值同步标红。
 - 统一资源用量告警阈值配置，清理节点资源展示的遗留代码和无效样式，减少冗余并避免阈值再次不一致。
+- 修复发布流水线推送阿里云镜像仓库时因 OCI provenance 清单被拒绝的问题，确保镜像与 Release 正常发布。
 
 ### v0.5.9 - 2026-08-04
 
